@@ -1,0 +1,73 @@
+seed: 42
+split_ratio: 0.8
+
+data:
+  mat_file: "data/ALOI.mat"
+
+train:
+  device: "cuda:0"
+  log_dir: "final_enhanced_logs/"
+  checkpoint_dir: "final_enhanced_checkpoints/"
+  batch_size: 128
+  num_workers: 4
+  epochs: 250
+  lr: 0.0001                 # AdamW 在 BDGP 上的稳健选择
+  weight_decay: 0.0005
+
+  # —— 早停/温度/EMA ——
+  patience: 30
+  gl_temp: 0.42              # GL-InfoNCE 的温度（略高于视图内 InfoNCE，抑制过对齐）
+  distill_temp: 2.0
+  ema_decay: 0.9996          # 比 0.9995 再平滑一点，稳定门控与聚类边界
+
+  # —— 损失权重（兼顾判别力与路由均衡）——
+  rec_weight: 0.50
+  ctr_weight: 0.85           # ↑ 多视图主对比更强，拉开类间间隔
+  hsic_weight: 0.05          # 视图间两两 HSIC，保持弱去相关即可
+  global_local_weight: 0.90  # GL-InfoNCE 采用对称式 + 投影头，权重取中偏稳
+  bal_loc_weight: 0.10
+  div_loc_weight: 0.12
+  bal_glo_weight: 0.08       # ↑ 抑制 Top-k 导致的专家偏科
+  div_glo_weight: 0.04       # ↑ 提升全局专家互异性，防止塌缩
+
+  # —— KMeans 评估方差 ——
+  kmeans_n_init: 100
+
+  # —— 蒸馏（适中即可，避免过度约束新路由）——
+  distill_weight: 0.35
+
+inference:
+  device: "cuda"
+  batch_size: 128
+  num_workers: 4
+  kmeans_n_init: 100
+  result_dir: "results/"
+
+model:
+  feature_dim: 512
+  local_output_dim: 512
+  temp: 0.35                 # 视图内 InfoNCE 温度（主对比项）
+  num_clusters: 10
+  dropout: 0.3
+  proj_dim: 256              # 新增：GL-InfoNCE 投影头维度（与代码一致）
+
+transformer:
+  nhead: 4
+  num_encoder_layers: 2
+  dim_feedforward: 512
+
+local_moe:
+  num_experts: 8
+  top_k: 2
+  expert_hidden_dims: [256, 128]
+  expert_output_dim: 512
+  router_hidden_dim: 256
+  router_tau: 1.0
+
+global_moe:
+  num_experts: 8
+  top_k: 2
+  expert_hidden_dims: [512]
+  expert_output_dim: 512
+  router_tau: 0.95          # 训练早期更平滑（若后期想更尖锐，可改 0.90）
+  router_hidden_dim: 384
