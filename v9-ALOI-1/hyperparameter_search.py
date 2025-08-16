@@ -95,7 +95,7 @@ def train_single_experiment(cfg: Any, param_combo: Dict[str, Any], base_log_dir:
 
     device = torch.device(updated_cfg.train.device if torch.cuda.is_available() else 'cpu')
 
-    train_loader, test_loader, _, num_views, view_dims = get_dataloader(
+    train_loader, test_loader, dataset, num_views, view_dims = get_dataloader(
         updated_cfg.data.mat_file,
         updated_cfg.train.batch_size,
         updated_cfg.train.num_workers,
@@ -103,6 +103,10 @@ def train_single_experiment(cfg: Any, param_combo: Dict[str, Any], base_log_dir:
         split_ratio=getattr(updated_cfg, "split_ratio", 0.8),
         seed=getattr(updated_cfg, "seed", 42)
     )
+
+    # 根据数据集动态设置聚类数量
+    num_clusters = int(torch.unique(dataset.labels).numel())
+    updated_cfg.model.num_clusters = num_clusters
 
     model = FinalEnhancedModel(updated_cfg, num_views, view_dims).to(device)
     teacher_model = copy.deepcopy(model)

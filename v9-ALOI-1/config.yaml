@@ -2,7 +2,7 @@ seed: 42
 split_ratio: 0.8
 
 data:
-  mat_file: "data/ALOI.mat"
+  mat_file: "data/Caltech101-all.mat"
 
 train:
   device: "cuda:0"
@@ -47,7 +47,7 @@ model:
   feature_dim: 512
   local_output_dim: 512
   temp: 0.35                 # 视图内 InfoNCE 温度（主对比项）
-  num_clusters: 10
+  num_clusters: 0             # 训练脚本会根据数据集自动覆盖
   dropout: 0.3
   proj_dim: 256              # 新增：GL-InfoNCE 投影头维度（与代码一致）
 
