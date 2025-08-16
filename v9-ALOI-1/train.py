@@ -79,7 +79,7 @@ def train(cfg):
     metrics_file = setup_logging(cfg.train.log_dir)
 
     # —— 显式传入 split_ratio / seed，确保可复现 ——
-    train_loader, test_loader, _, num_views, view_dims = get_dataloader(
+    train_loader, test_loader, dataset, num_views, view_dims = get_dataloader(
         cfg.data.mat_file,
         cfg.train.batch_size,
         cfg.train.num_workers,
@@ -87,6 +87,10 @@ def train(cfg):
         split_ratio=getattr(cfg, "split_ratio", 0.8),
         seed=getattr(cfg, "seed", 42)
     )
+
+    # 自动根据数据集标签数设置聚类数量，兼容 Caltech101 等大规模数据集
+    num_clusters = int(torch.unique(dataset.labels).numel())
+    cfg.model.num_clusters = num_clusters
 
     model = FinalEnhancedModel(cfg, num_views, view_dims).to(device)
     teacher_model = copy.deepcopy(model)
